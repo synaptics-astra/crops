@@ -74,7 +74,20 @@ RUN apt-get update && \
     echo "" | vncpasswd -f > /etc/vncskel/.vnc/passwd && \
     chmod 0600 /etc/vncskel/.vnc/passwd && \
     useradd -U -m yoctouser && \
-    /usr/sbin/locale-gen en_US.UTF-8    
+    /usr/sbin/locale-gen en_US.UTF-8
+
+# begin change from Synaptics
+# reason: tar >= 1.34+dfsg-1ubuntu0.1.22.04.4 (CVE-2025-45582 backport) uses
+# openat2(), which older pseudo versions (e.g. 1.9.0 in scarthgap SDKs) do not
+# intercept, making do_package fail with "Cannot mkdir: Bad address".
+# Pin tar to the last version without openat2 and hold it.
+ARG TAR_VERSION=1.34+dfsg-1ubuntu0.1.22.04.2
+RUN wget -q -O /tmp/tar.deb \
+        "https://launchpad.net/ubuntu/+archive/primary/+files/tar_${TAR_VERSION}_amd64.deb" && \
+    dpkg -i /tmp/tar.deb && \
+    rm -f /tmp/tar.deb && \
+    apt-mark hold tar
+# end change from Synaptics
 
 # begin change from Synaptics
 # reason: use pre-packaged version above
